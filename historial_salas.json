@@ -1,0 +1,131 @@
+[
+  {
+    "fecha": "11/11/2026, 08:48:52",
+    "sala": "SALA1",
+    "juego": "island",
+    "ganador": "Abandonada (Nadie ganó)",
+    "jugadores": [
+      "Leo",
+      "S23",
+      "Poco",
+      "sv"
+    ],
+    "historial_completo": [
+      "[08:41 p. m.] Sala SALA1 creada por Leo para jugar a island.",
+      "[08:41 p. m.] S23 se unió a la sala.",
+      "[08:42 p. m.] Poco se unió a la sala.",
+      "[08:42 p. m.] sv se unió a la sala.",
+      "[08:42 p. m.] 🔥 Comienza el Día 1.",
+      "[08:42 p. m.] 🗳️ Fase de votación.",
+      "[08:42 p. m.] Votos detallados: Poco ➡️ Leo | S23 ➡️ Leo | sv ➡️ Leo | Leo ➡️ Poco",
+      "[08:42 p. m.] 🗳️ Fase de votación.",
+      "[08:42 p. m.] Votos detallados: sv ➡️ S23 | S23 ➡️ sv | Poco ➡️ S23",
+      "[08:43 p. m.] 🚪 sv salió.",
+      "[08:43 p. m.] 🔌 Poco se desconectó.",
+      "[08:44 p. m.] 🔌 S23 se desconectó.",
+      "[08:48 p. m.] 🚪 Leo salió.",
+      "[08:48 p. m.] 🔄 S23 se reconectó.",
+      "[08:48 p. m.] 🚪 S23 salió."
+    ]
+  },
+  {
+    "fecha": "12/11/2026, 11:25:34",
+    "sala": "SALA1",
+    "juego": "mafia",
+    "ganador": "Abandonada (Nadie ganó)",
+    "jugadores": [
+      "Leo",
+      "Rami",
+      "Mara",
+      "Brenda",
+      "Betty"
+    ],
+    "historial_completo": [
+      "[11:24 a. m.] Sala SALA1 creada por Leo para jugar a mafia.",
+      "[11:24 a. m.] 🕵️ Comienza la partida de Mafia. Roles repartidos.",
+      "[11:24 a. m.] 🕵️ El Detective investigó a Brenda y descubrió que: Es INOCENTE 🛡️",
+      "[11:24 a. m.] 🌅 Nadie murió.",
+      "[11:24 a. m.] 🤷 Nadie fue linchado.",
+      "[11:24 a. m.] 🕵️ El Detective investigó a Brenda y descubrió que: Es INOCENTE 🛡️",
+      "[11:24 a. m.] 🌅 Nadie murió.",
+      "[11:25 a. m.] 🚪 Leo (Narrador) salió."
+    ]
+  },
+  {
+    "fecha": "12/11/2026, 11:42:03",
+    "sala": "SALA1",
+    "juego": "mafia",
+    "ganador": "Abandonada (Nadie ganó)",
+    "jugadores": [
+      "Leo",
+      "Malena",
+      "Rami",
+      "Santy",
+      "Betty",
+      "Mara",
+      "Umma",
+      "Aldi"
+    ],
+    "historial_completo": [
+      "[11:36 a. m.] Sala SALA1 creada por Leo para jugar a mafia.",
+      "[11:36 a. m.] 🕵️ Comienza la partida de Mafia. Roles repartidos.",
+      "[11:36 a. m.] 🕵️ El Detective investigó a Aldi y descubrió que: Es INOCENTE 🛡️",
+      "[11:36 a. m.] 💀 Murieron: Umma",
+      "[11:37 a. m.] 🤷 Nadie fue linchado.",
+      "[11:37 a. m.] 💀 Murieron: Betty",
+      "[11:37 a. m.] 💀 Rami linchado en votación manual.",
+      "[11:37 a. m.] 🌅 Nadie murió.",
+      "[11:38 a. m.] 💀 Mara linchado en votación manual.",
+      "[11:38 a. m.] 🏆 El Pueblo ganó.",
+      "[11:38 a. m.] 🔄 El Host reinició la sala.",
+      "[11:38 a. m.] 🕵️ Comienza la partida de Mafia. Roles repartidos.",
+      "[11:38 a. m.] 🕵️ El Detective investigó a Mara y descubrió que: ¡ES MAFIA! 🔪",
+      "[11:38 a. m.] 💀 Murieron: Betty",
+      "[11:38 a. m.] 🤷 Nadie fue linchado.",
+      "[11:39 a. m.] 💀 Murieron: Rami",
+      "[11:39 a. m.] 💀 Mara linchado en votación manual.",
+      "[11:39 a. m.] 🤷 Nadie fue linchado.",
+      "[11:39 a. m.] 💀 Murieron: Malena",
+      "[11:39 a. m.] 💀 Aldi linchado en votación manual.",
+      "[11:39 a. m.] 🔪 La Mafia ganó.",
+      "[11:41 a. m.] 🔌 Leo (Narrador) se desconectó.",
+      "[11:41 a. m.] 🔄 Leo se reconectó.",
+      "[11:41 a. m.] 🔄 El Host reinició la sala.",
+      "[11:41 a. m.] 🚪 Leo (Narrador) salió."
+    ]
+  },
+  {
+    "fecha": "15/12/2026, 01:52:09",
+    "sala": "SALA1",
+    "juego": "island",
+    "ganador": "Abandonada (Nadie ganó)",
+    "jugadores": [
+      "Leo"
+    ],
+    "historial_completo": [
+      "[01:51 p. m.] Sala SALA1 creada por Leo para jugar a island.",
+      "[01:51 p. m.] 🚪 Leo salió."
+    ]
+  },
+  {
+    "fecha": "15/12/2026, 01:52:51",
+    "sala": "SALA2",
+    "juego": "mafia",
+    "ganador": "Pueblo",
+    "jugadores": [
+      "Leo",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "historial_completo": [
+      "[01:52 p. m.] Sala SALA2 creada por Leo para jugar a mafia.",
+      "[01:52 p. m.] 🕵️ Comienza la partida de Mafia. Roles repartidos.",
+      "[01:52 p. m.] 🕵️ El Detective investigó a 2 y descubrió que: ¡ES MAFIA! 🔪",
+      "[01:52 p. m.] 🌅 Nadie murió.",
+      "[01:52 p. m.] 🏆 El Detective descubrió a la última mafia. El Pueblo ganó.",
+      "[01:52 p. m.] 🚪 Leo (Narrador) salió."
+    ]
+  }
+]

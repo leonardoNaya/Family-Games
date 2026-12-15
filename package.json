@@ -1,0 +1,13 @@
+{
+  "name": "the-island-party",
+  "version": "1.0.0",
+  "description": "Versión familiar de The Island",
+  "main": "js/server.js",
+  "scripts": {
+    "start": "node js/server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2"
+  }
+}
