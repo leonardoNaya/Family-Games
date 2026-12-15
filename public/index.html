@@ -25,10 +25,10 @@
         <h2>Mafia</h2>
         <p>El clásico juego de roles ocultos.</p>
       </button>
-      <button class="game-card disabled" data-game="avalon" role="listitem" aria-disabled="true" aria-label="Avalon - Próximamente">
+      <button class="game-card" data-game="avalon" role="listitem" aria-label="Avalon - Resistencia, roles ocultos, misiones">
         <span class="game-icon" aria-hidden="true">⚔️</span>
         <h2>Avalon</h2>
-        <p>Próximamente...</p>
+        <p>Resistencia, roles ocultos, misiones.</p>
       </button>
     </div>
   </div>
@@ -98,6 +98,57 @@
     <button class="btn" id="save-mafia-config-btn" style="margin-top: 1rem;">Crear Sala</button>
   </div>
 
+  <div id="avalon-config-screen" class="hidden" role="main" aria-label="Configuración de Avalon">
+    <button id="back-from-avalon-config" class="btn-back" aria-label="Volver a selección de juegos">← Volver a juegos</button>
+    <h1>⚔️ Configurar Avalon</h1>
+
+    <div class="config-grid" role="form" aria-label="Opciones de configuración">
+      <div class="config-item">
+        <label for="avalon-cfg-mode">Modo de Juego</label>
+        <select id="avalon-cfg-mode" aria-describedby="avalon-cfg-mode-help">
+          <option value="auto">Automático (El server maneja todo)</option>
+          <option value="manual">Manual (Vos dictás las acciones)</option>
+        </select>
+        <span id="avalon-cfg-mode-help" class="sr-only">Elige si el servidor gestiona las fases automáticamente o si un narrador las controla manualmente</span>
+      </div>
+      <div class="config-item">
+        <label for="avalon-cfg-players">Cantidad de Jugadores</label>
+        <input type="number" id="avalon-cfg-players" value="7" min="5" max="10" aria-describedby="avalon-cfg-players-help">
+        <span id="avalon-cfg-players-help" class="sr-only">Entre 5 y 10 jugadores</span>
+      </div>
+      <div class="config-item checkbox-item">
+        <label>
+          <input type="checkbox" id="avalon-cfg-percival" checked>
+          Incluir Percival
+        </label>
+      </div>
+      <div class="config-item checkbox-item">
+        <label>
+          <input type="checkbox" id="avalon-cfg-morgana" checked>
+          Incluir Morgana
+        </label>
+      </div>
+      <div class="config-item checkbox-item">
+        <label>
+          <input type="checkbox" id="avalon-cfg-mordred">
+          Incluir Mordred (oculto para Merlín)
+        </label>
+      </div>
+      <div class="config-item checkbox-item">
+        <label>
+          <input type="checkbox" id="avalon-cfg-lady" checked>
+          Dama del Lago
+        </label>
+      </div>
+    </div>
+    <div class="config-item hidden" id="avalon-manual-names-container" style="grid-column: 1 / -1;">
+      <label for="avalon-cfg-manual-names">Nombres de los otros jugadores (separados por coma)</label>
+      <textarea id="avalon-cfg-manual-names" placeholder="Ej: Juan, María, Pedro" aria-describedby="avalon-cfg-manual-help" style="padding:0.5rem; border-radius:6px; border:1px solid #334155; background:#0f172a; color:#e2e8f0; height:80px; width:100%;"></textarea>
+      <span id="avalon-cfg-manual-help" class="sr-only">Ingresa los nombres separados por comas</span>
+    </div>
+    <button class="btn" id="save-avalon-config-btn" style="margin-top: 1rem;">Crear Sala</button>
+  </div>
+
   <div id="join-screen" class="hidden" role="main" aria-label="Unirse a sala">
     <button id="back-to-games-btn" class="btn-back" aria-label="Volver a selección de juegos">← Volver a juegos</button>
     <h1 id="join-title">🏝️ The Island</h1>
@@ -159,6 +210,40 @@
           <p style="font-size:0.8rem; color:#94a3b8; margin-bottom:0.5rem;">Elige a quién linchar o salta la votación.</p>
           <div id="host-day-list" role="listbox" aria-label="Seleccionar jugador a linchar" style="display:flex; flex-direction:column; gap:0.4rem; margin-bottom: 1rem;"></div>
           <button class="btn btn-secondary" id="host-skip-vote-btn" style="width:100%;" aria-label="Saltar votación - nadie muere">Nadie muere (Saltar)</button>
+        </div>
+
+        <!-- PANEL AVALON NARRADOR (SOLO HOST EN MANUAL) -->
+        <div id="host-avalon-section" style="display:none; background:#1e293b; padding:1rem; border-radius:8px; border:1px solid #f59e0b;" role="region" aria-label="Controles de Avalon del narrador" aria-live="polite">
+          <h3 style="color:#f59e0b;">⚔️ Controles de Avalon (Narrador)</h3>
+
+          <!-- Selección de Equipo -->
+          <div id="host-avalon-team-container" style="margin-bottom:1rem;">
+            <strong style="font-size:0.85rem; color:#fbbf24;">👑 Equipo para la Misión</strong>
+            <p id="host-avalon-team-size" style="font-size:0.8rem; color:#94a3b8; margin:0.4rem 0;"></p>
+            <div id="host-avalon-team-list" role="listbox" aria-label="Seleccionar jugadores para el equipo" style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.4rem;"></div>
+            <button class="btn" id="avalon-manual-confirm-team" style="margin-top:0.5rem; width:100%;" aria-label="Confirmar equipo seleccionado" disabled>Confirmar Equipo</button>
+          </div>
+
+          <!-- Misión - Ver votos -->
+          <div id="host-avalon-mission-container" style="display:none; margin-bottom:1rem;">
+            <strong style="font-size:0.85rem; color:#fbbf24;">🎯 Misión en curso</strong>
+            <p style="font-size:0.8rem; color:#94a3b8; margin:0.4rem 0;">El narrador observa la misión.</p>
+            <div id="host-avalon-mission-list" role="listbox" aria-label="Jugadores en la misión" style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.4rem;"></div>
+          </div>
+
+          <!-- Fase del Asesino -->
+          <div id="host-avalon-assassin-container" style="display:none; margin-bottom:1rem;">
+            <strong style="font-size:0.85rem; color:#f87171;">🗡️ Fase del Asesino</strong>
+            <p style="font-size:0.8rem; color:#94a3b8; margin:0.4rem 0;">El Bien ha ganado 3 misiones. Elige a quién asesinar.</p>
+            <div id="host-avalon-assassin-list" role="listbox" aria-label="Seleccionar objetivo del asesino" style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.4rem;"></div>
+          </div>
+
+          <!-- Dama del Lago -->
+          <div id="host-avalon-lady-container" style="display:none; margin-bottom:1rem;">
+            <strong style="font-size:0.85rem; color:#38bdf8;">🔮 Dama del Lago</strong>
+            <p style="font-size:0.8rem; color:#94a3b8; margin:0.4rem 0;">El portador elige a quién revelar.</p>
+            <div id="host-avalon-lady-list" role="listbox" aria-label="Seleccionar objetivo de la Dama del Lago" style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.4rem;"></div>
+          </div>
         </div>
 
         <div id="whisper-section" role="region" aria-label="Susurro privado">

@@ -14,6 +14,7 @@ app.use('/js', express.static(__dirname));
 const roomManager = require('./roomManager');
 const mafiaLogic = require('./mafiaLogic');
 const islandLogic = require('./islandLogic');
+const avalonLogic = require('./avalonLogic');
 
 // Pasar io a roomManager para que pueda emitir eventos
 roomManager.setIO(io);
@@ -26,7 +27,7 @@ io.on('connection', (socket) => {
       exists: true,
       gameType: room.gameType,
       phase: room.phase,
-      full: (room.gameType === 'mafia' && Object.keys(room.players).length >= room.config.players)
+      full: ((room.gameType === 'mafia' || room.gameType === 'avalon') && Object.keys(room.players).length >= room.config.players)
     });
     else callback({ exists: false });
   });
@@ -46,7 +47,7 @@ io.on('connection', (socket) => {
     if (!room) return callback({ ok: false, msg: 'Sala no encontrada.' });
     if (room.phase !== 'lobby') return callback({ ok: false, msg: 'La partida ya empezó.' });
     if (room.gameType !== gameType) return callback({ ok: false, msg: 'Esa sala es para otro juego.' });
-    if (room.gameType === 'mafia' && Object.keys(room.players).length >= room.config.players) {
+    if ((room.gameType === 'mafia' || room.gameType === 'avalon') && Object.keys(room.players).length >= room.config.players) {
       return callback({ ok: false, msg: 'La sala está llena.' });
     }
     if (room.deleteTimeout) { clearTimeout(room.deleteTimeout); room.deleteTimeout = null; }
@@ -76,18 +77,42 @@ io.on('connection', (socket) => {
       room.players[playerId].connected = true;
       roomManager.addLog(room, `🔄 ${playerName} se reconectó.`);
       io.to(roomId).emit('systemMessage', `🔄 ${playerName} se reconectó.`);
-      if (room.gameType === 'mafia' && room.phase !== 'lobby' && room.players[playerId].role) {
+      if ((room.gameType === 'mafia' || room.gameType === 'avalon') && room.phase !== 'lobby' && room.players[playerId].role) {
         const p = room.players[playerId];
-        let displayRole = p.role === 'villager' ? 'VILLERO' : p.role.toUpperCase();
-        let msg = `Tu rol es: ${displayRole}`;
-        if (p.role === 'mafia') {
-          const allies = Object.entries(room.players).filter(([id, other]) => other.role === 'mafia' && id !== playerId).map(([, other]) => other.name);
-          if(allies.length > 0) msg += `. Tus compañeros mafiosos son: ${allies.join(', ')}`;
+        let displayRole, msg;
+        if (room.gameType === 'mafia') {
+          displayRole = p.role === 'villager' ? 'VILLERO' : p.role.toUpperCase();
+          msg = `Tu rol es: ${displayRole}`;
+          if (p.role === 'mafia') {
+            const allies = Object.entries(room.players).filter(([id, other]) => other.role === 'mafia' && id !== playerId).map(([, other]) => other.name);
+            if(allies.length > 0) msg += `. Tus compañeros mafiosos son: ${allies.join(', ')}`;
+          }
+        } else if (room.gameType === 'avalon') {
+          const roleInfo = avalonLogic.AVALON_ROLES[p.role];
+          displayRole = roleInfo.name;
+          msg = `Tu rol es: ${displayRole} (${p.team === 'good' ? 'Bien 🛡️' : 'Mal ⚔️'})\n${roleInfo.description}`;
+          if (p.role === 'merlin') {
+            const evilPlayers = Object.entries(room.players).filter(([id, other]) => {
+              const otherRoleInfo = avalonLogic.AVALON_ROLES[other.role];
+              return otherRoleInfo && otherRoleInfo.team === 'evil' && other.role !== 'mordred';
+            }).map(([, other]) => other.name);
+            if (evilPlayers.length > 0) msg += `\nLos malvados son: ${evilPlayers.join(', ')}`;
+          }
+          if (p.role === 'percival') {
+            const merlinMorgana = Object.entries(room.players).filter(([id, other]) => other.role === 'merlin' || other.role === 'morgana')
+              .map(([, other]) => `${other.name} (¿Merlín o Morgana?)`);
+            if (merlinMorgana.length > 0) msg += `\nMerlín/Morgana: ${merlinMorgana.join(', ')}`;
+          }
+          if (p.team === 'evil') {
+            const allies = Object.entries(room.players).filter(([id, other]) => other.team === 'evil' && id !== playerId)
+              .map(([, other]) => `${other.name} (${avalonLogic.AVALON_ROLES[other.role].name})`);
+            if (allies.length > 0) msg += `\nTus compañeros: ${allies.join(', ')}`;
+          }
         }
         socket.emit('systemMessage', `🤫 ${msg}`);
       }
     } else {
-      room.players[playerId] = { name: playerName, alive: true, isHost: false, connected: true, role: null };
+      room.players[playerId] = { name: playerName, alive: true, isHost: false, connected: true, role: null, team: null };
     }
     callback({ ok: true });
     roomManager.broadcastRoomState(roomId, io);
@@ -105,6 +130,8 @@ io.on('connection', (socket) => {
       io.to(socket.roomId).emit('systemMessage', '🔥 Comienza el debate.');
     } else if (room.gameType === 'mafia') {
       mafiaLogic.startMafiaGame(socket.roomId, io);
+    } else if (room.gameType === 'avalon') {
+      avalonLogic.startAvalonGame(socket.roomId, io);
     }
   });
 
@@ -132,7 +159,34 @@ io.on('connection', (socket) => {
       mafiaLogic.handleNextPhaseMafia(socket.roomId, socket, io);
     } else if (room.gameType === 'island') {
       islandLogic.handleNextPhaseIsland(socket.roomId, socket, io);
+    } else if (room.gameType === 'avalon') {
+      avalonLogic.handleNextPhaseAvalon(socket.roomId, socket, io);
     }
+  });
+
+  // --- Avalon: Propuesta de equipo ---
+  socket.on('avalonProposeTeam', (targetIds) => {
+    avalonLogic.handleAvalonTeamProposal(socket.roomId, socket, targetIds, io);
+  });
+
+  // --- Avalon: Votación de equipo ---
+  socket.on('avalonTeamVote', (vote) => {
+    avalonLogic.handleAvalonTeamVote(socket.roomId, socket, vote, io);
+  });
+
+  // --- Avalon: Votación de misión ---
+  socket.on('avalonMissionVote', (vote) => {
+    avalonLogic.handleAvalonMissionVote(socket.roomId, socket, vote, io);
+  });
+
+  // --- Avalon: Asesino mata a Merlín ---
+  socket.on('avalonAssassinKill', (targetId) => {
+    avalonLogic.handleAvalonAssassinKill(socket.roomId, socket, targetId, io);
+  });
+
+  // --- Avalon: Dama del Lago ---
+  socket.on('avalonLadyOfTheLake', (targetId) => {
+    avalonLogic.handleAvalonLadyOfTheLake(socket.roomId, socket, targetId, io);
   });
 
   // --- Chat ---
@@ -142,16 +196,21 @@ io.on('connection', (socket) => {
     const player = room.players[socket.playerId];
     if (!player || (!player.alive && room.phase !== 'final')) return;
 
-    // Si es de noche y el jugador es mafia, el mensaje es privado para la mafia
-    if (room.phase === 'night' && player.role === 'mafia') {
-      const msg = { from: player.name, text, private: true };
-      roomManager.addLog(room, `🤫 (Mafia) ${player.name}: ${text}`);
+    // Chat privado para mafia (noche) y evil de Avalon (siempre)
+    const isMafiaNight = room.phase === 'night' && player.role === 'mafia';
+    const isAvalonEvil = room.gameType === 'avalon' && player.team === 'evil';
 
-      // Enviamos el mensaje solo a los mafiosos vivos
+    if (isMafiaNight || isAvalonEvil) {
+      const msg = { from: player.name, text, private: true };
+      const label = isMafiaNight ? 'Mafia' : 'Mal';
+      roomManager.addLog(room, `🤫 (${label}) ${player.name}: ${text}`);
+
+      // Enviamos el mensaje solo a los malvados vivos
       Object.entries(room.players).forEach(([id, p]) => {
-        if (p.role === 'mafia' && p.alive) {
-          const mafiaSocket = Array.from(io.sockets.sockets.values()).find(s => s.playerId === id && s.roomId === socket.roomId);
-          if (mafiaSocket) io.to(mafiaSocket.id).emit('chatMessage', msg);
+        const isEvil = (room.gameType === 'mafia' && p.role === 'mafia') || (room.gameType === 'avalon' && p.team === 'evil');
+        if (isEvil && p.alive) {
+          const evilSocket = Array.from(io.sockets.sockets.values()).find(s => s.playerId === id && s.roomId === socket.roomId);
+          if (evilSocket) io.to(evilSocket.id).emit('chatMessage', msg);
         }
       });
       return;
@@ -180,7 +239,44 @@ io.on('connection', (socket) => {
 
   // --- Reiniciar sala ---
   socket.on('restartGame', () => {
-    mafiaLogic.handleRestartGame(socket.roomId, socket, io);
+    const room = roomManager.getRoom(socket.roomId);
+    if (!room || room.hostId !== socket.playerId) return;
+
+    if (room.gameType === 'mafia') {
+      mafiaLogic.handleRestartGame(socket.roomId, socket, io);
+    } else if (room.gameType === 'avalon') {
+      avalonLogic.handleRestartAvalon(socket.roomId, socket, io);
+    } else {
+      // Island restart logic inline
+      if (room.deleteTimeout) clearTimeout(room.deleteTimeout);
+      if (room.debateTimer) clearTimeout(room.debateTimer);
+      room.deleteTimeout = null;
+      room.debateTimer = null;
+      room.phase = 'lobby';
+      room.winner = null;
+      room.votes = {};
+      room.nightActions = { mafia: {}, doctor: {}, detective: {} };
+      room.actedPlayers = [];
+      room.finalists = null;
+      room.juryVotes = {};
+      room.lastProtected = null;
+
+      Object.keys(room.players).forEach(id => {
+        const p = room.players[id];
+        p.role = null;
+        p.team = null;
+        if (room.config.mode === 'manual' && p.isHost) {
+          p.alive = false;
+        } else {
+          p.alive = true;
+        }
+      });
+
+      roomManager.addLog(room, `🔄 El Host reinició la sala.`);
+      roomManager.broadcastRoomState(socket.roomId, io);
+      io.to(socket.roomId).emit('systemMessage', '🔄 La partida se ha reiniciado.');
+      io.to(socket.roomId).emit('clearChat');
+    }
   });
 
   // --- Votación pública ---

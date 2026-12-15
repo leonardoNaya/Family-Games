@@ -24,6 +24,25 @@ Plataforma web para jugar juegos de mesa/roles en familia desde el celular o la 
 - **Modo Automático:** Jugadores usan celular, reciben rol en secreto, servidor maneja fases noche/día + **timer debate auto**
 - **Modo Manual (Narrador):** Solo Host juega desde su dispositivo. Ingresa nombres manualmente (jugadores virtuales). Host actúa como Narrador e ingresa acciones (mafia mata, doctor cura, detective investiga, pueblo lincha) via paneles en sidebar
 
+### 3. Avalon / The Resistance (Funcionando ✅)
+**Dos modos configurables (igual que Mafia):**
+- **Modo Automático:** Jugadores usan celular, reciben rol en secreto, servidor maneja fases (propuesta→voto→misión→asesino) + chat secreto para el Mal
+- **Modo Manual (Narrador):** Host ingresa nombres, gestiona selección de equipo, votación, resolución de misión y fase del Asesino via paneles en sidebar
+
+**Roles:**
+- **Bien:** Merlín (ve mal menos Mordred), Percival (ve Merlín/Morgana), Leal (genérico)
+- **Mal:** Asesino (mata a Merlín al final para ganar), Morgana (aparece como Merlín para Percival), Mordred (oculto para Merlín), Esbirro (mal genérico)
+- **Opcional:** Dama del Lago (revela alineación de un jugador, una vez por partida)
+
+**Mecánicas:**
+- 5 misiones con tamaños y fallos requeridos según jugadores (5-10)
+- Líder rota cada misión; propone equipo → votación (todos aprueban/rechazan)
+- Si 5 rechazos seguidos → Mal gana
+- En misión: Bien solo "Éxito", Mal puede "Fallo" (sabotear)
+- 3 éxitos → Bien gana (pero Asesino puede matar Merlín)
+- 3 fallos → Mal gana
+- Chat secreto: jugadores del Mal se comunican siempre (no solo noche)
+
 ## ⚙️ Reglas Mafia a Respetar
 - **Roles:** Mafias, Doctor, Detective, Aldeanos
 - **Detective:** Investiga. Si descubre última mafia viva → Pueblo gana auto. Si mafia mata detective y doctor NO protege → **reporte se pierde** (fix aplicado)
@@ -53,6 +72,7 @@ Plataforma web para jugar juegos de mesa/roles en familia desde el celular o la 
 | `js/roomManager.js` | Salas CRUD, jugadores, historial JSON, broadcast, timers, limpieza |
 | `js/mafiaLogic.js` | Lógica Mafia: roles, noche, votación, win conditions, timer debate |
 | `js/islandLogic.js` | Lógica The Island: votación, jurado, finalistas, gameOver |
+| `js/avalonLogic.js` | Lógica Avalon: roles, misiones, propuestas, votación, asesino, Dama del Lago |
 | `js/client.js` | Cliente: UI state, socket events, renderizado, acciones usuario |
 | `public/index.html` | 3 pantallas + sidebar dinámico + PWA + a11y (ARIA, semantic HTML) |
 | `public/style.css` | Dark theme, responsive, a11y (focus-visible, sr-only, media queries) |
@@ -70,24 +90,29 @@ start.bat          # Lanza server + tunnel Cloudflare (Windows)
 ## 🔌 Eventos Socket Principales
 
 ### Cliente → Servidor
-- `createRoom` - Crear sala (con config Mafia opcional)
+- `createRoom` - Crear sala (con config Mafia/Avalon opcional)
 - `joinRoom` - Unirse a sala existente
 - `reconnectRoom` - Reconexión con playerId guardado
 - `startGame` - Host inicia partida
 - `nightAction` - Acción nocturna (mafia/doctor/detective)
 - `hostManualVote` - Host manual lincha/salta votación
 - `villagerDone` - Aldeano resolvió matemática (auto mode)
-- `nextPhase` - Host avanza fase (debate→vote→night)
-- `castVote` - Voto público en fase vote
+- `nextPhase` - Host avanza fase (debate→vote→night / team-proposal→team-vote→mission→assassin)
+- `castVote` - Voto público en fase vote (Mafia/Island)
 - `juryVote` - Voto jurado (The Island final)
 - `restartGame` - Host reinicia sala
 - `chatMessage` / `whisper` - Chat público/privado
 - `getLog` - Descargar log partida
 - `leaveRoom` - Salir de sala
+- `avalonProposeTeam` - Líder propone equipo (array targetIds)
+- `avalonTeamVote` - Votar equipo: 'approve' | 'reject'
+- `avalonMissionVote` - Votar misión: 'success' | 'fail' (solo Mal puede 'fail')
+- `avalonAssassinKill` - Asesino elige objetivo (targetId)
+- `avalonLadyOfTheLake` - Portador usa Dama del Lago (targetId)
 
 ### Servidor → Cliente
-- `roomState` - Estado completo sala (players, phase, config, roles vivos)
-- `systemMessage` - Mensajes sistema (rol, muertes, votos, errores)
+- `roomState` - Estado completo sala (players, phase, config, roles vivos, currentLeader, teamProposal, missionHistory, currentMission, rejectedProposals, ladyOfTheLake)
+- `systemMessage` - Mensajes sistema (rol, muertes, votos, errores, info fases Avalon)
 - `chatMessage` / `whisper` - Chat
 - `gameOver` - Fin de partida
 - `clearChat` - Limpiar chat al reiniciar
@@ -112,6 +137,6 @@ start.bat          # Lanza server + tunnel Cloudflare (Windows)
 - Nomenclatura: camelCase JS, kebab-case CSS/HTML IDs
 - Comentarios en español
 - Logs con timestamp `es-AR`
-- Estados fase: `lobby` | `debate` | `vote` | `night` | `night-manual` | `final`
+- Estados fase: `lobby` | `debate` | `vote` | `night` | `night-manual` | `team-proposal` | `team-vote` | `mission` | `assassin` | `final`
 - Touch targets mínimos: 44×44px
 - Focus visible solo en navegación teclado (`:focus-visible`)
