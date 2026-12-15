@@ -98,29 +98,18 @@ A:/Servers/Web/
 
 ---
 
-## ⚔️ Reglas de Avalon (Implementadas)
+## ⚔️ Reglas de Avalon (Implementadas - Simplificado: Bien vs Mal)
 
-### Roles
+### Equipos
 
-| Equipo | Rol | Habilidad |
-|--------|-----|-----------|
-| **Bien** 🛡️ | **Merlín** | Ve a todos los Mal (excepto Mordred) |
-| **Bien** | **Percival** | Ve a Merlín y Morgana (no sabe quién es quién) |
-| **Bien** | **Leal** | Sin habilidad especial |
-| **Mal** ⚔️ | **Asesino** | Si Bien gana 3 misiones, puede matar a Merlín para ganar |
-| **Mal** | **Morgana** | Aparece como Merlín para Percival |
-| **Mal** | **Mordred** | Oculto para Merlín (no lo ve) |
-| **Mal** | **Esbirro** | Mal genérico, sin habilidad |
-
-### Configuración Opcional (Checkboxes en UI)
-- **Percival** (default: on)
-- **Morgana** (default: on)
-- **Mordred** (default: off)
-- **Dama del Lago** (default: on) — Revela alineación de 1 jugador, 1 vez por partida
+| Equipo | Descripción |
+|--------|-------------|
+| **Bien** 🛡️ | Sirvientes leales de Arturo. Ganan completando 3 misiones exitosas. |
+| **Mal** ⚔️ | Espías infiltrados. Se conocen entre sí. Ganan sabotajeando 3 misiones o forzando 5 rechazos de equipo. |
 
 ### Mecánicas de Juego
 
-1. **Reparto de roles** — Server asigna según configuración y #jugadores (5-10)
+1. **Reparto de equipos** — Server asigna ~1/3 Mal, resto Bien (5-10 jugadores)
 2. **Fase: Propuesta de Equipo** — Líder rota cada misión, elige N jugadores (tamaño según tabla abajo)
 3. **Fase: Votación de Equipo** — Todos votan Aprobar/Rechazar. Mayoría simple aprueba
 4. **Si 5 rechazos seguidos** → **Mal gana** (caos)
@@ -128,8 +117,8 @@ A:/Servers/Web/
    - **Bien** solo puede votar **Éxito**
    - **Mal** puede votar **Éxito** o **Fallo** (sabotear)
    - Fallos requeridos según tabla abajo (misión 4 a veces necesita 2)
-6. **Victoria Bien** — 3 misiones exitosas → **Pero** Asesino puede matar a Merlín
-7. **Victoria Mal** — 3 misiones fallidas O Asesino mata a Merlín O 5 rechazos
+6. **Victoria Bien** — 3 misiones exitosas
+7. **Victoria Mal** — 3 misiones fallidas O 5 rechazos de equipo
 
 ### Tabla Misiones (Jugadores → [M1, M2, M3, M4, M5])
 
@@ -223,7 +212,7 @@ socket.emit('startGame')
 socket.emit('nightAction', { actionType: 'mafia'|'doctor'|'detective', targetId })
 socket.emit('hostManualVote', { targetId })  // null = saltar
 socket.emit('villagerDone')                  // Modo auto: aldeano resolvió math
-socket.emit('nextPhase')                     // Host: debate→vote→night / team-proposal→team-vote→mission→assassin
+socket.emit('nextPhase')                     // Host: debate→vote→night / team-proposal→team-vote→mission
 socket.emit('castVote', targetId)
 socket.emit('juryVote', finalistId)          // The Island final
 socket.emit('restartGame')                   // Host
@@ -232,8 +221,6 @@ socket.emit('restartGame')                   // Host
 socket.emit('avalonProposeTeam', targetIds[])      // Líder propone equipo
 socket.emit('avalonTeamVote', 'approve'|'reject')  // Votar equipo
 socket.emit('avalonMissionVote', 'success'|'fail') // Votar misión (solo Mal puede 'fail')
-socket.emit('avalonAssassinKill', targetId)        // Asesino mata
-socket.emit('avalonLadyOfTheLake', targetId)       // Dama del Lago
 
 // Chat
 socket.emit('chatMessage', text)
@@ -260,9 +247,8 @@ socket.on('logData', (logArray) => { /* Descarga .txt */ })
 {
   gameType: 'island' | 'mafia' | 'avalon',
   phase: 'lobby' | 'debate' | 'vote' | 'night' | 'night-manual' | 
-         'team-proposal' | 'team-vote' | 'mission' | 'assassin' | 'final',
-  config: { mode, players, mafias, doctors, detectives, 
-            percival, morgana, mordred, lady, ... },
+         'team-proposal' | 'team-vote' | 'mission' | 'final',
+  config: { mode, players, mafias, doctors, detectives, ... },
   players: [{ id, name, alive, isHost, connected, role, team }],
   hostId: string,
   aliveRoles: { mafia: bool, doctor: bool, detective: bool },
@@ -274,7 +260,6 @@ socket.on('logData', (logArray) => { /* Descarga .txt */ })
   teamVotes: { [playerId]: 'approve'|'reject' },
   missionVotes: { [playerId]: 'success'|'fail' },
   rejectedProposals: number,
-  ladyOfTheLake: { used: bool, target: string, holder: string },
   finalists: string[] | null
 }
 ```

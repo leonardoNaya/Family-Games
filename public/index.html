@@ -116,30 +116,6 @@
         <input type="number" id="avalon-cfg-players" value="7" min="5" max="10" aria-describedby="avalon-cfg-players-help">
         <span id="avalon-cfg-players-help" class="sr-only">Entre 5 y 10 jugadores</span>
       </div>
-      <div class="config-item checkbox-item">
-        <label>
-          <input type="checkbox" id="avalon-cfg-percival" checked>
-          Incluir Percival
-        </label>
-      </div>
-      <div class="config-item checkbox-item">
-        <label>
-          <input type="checkbox" id="avalon-cfg-morgana" checked>
-          Incluir Morgana
-        </label>
-      </div>
-      <div class="config-item checkbox-item">
-        <label>
-          <input type="checkbox" id="avalon-cfg-mordred">
-          Incluir Mordred (oculto para Merlín)
-        </label>
-      </div>
-      <div class="config-item checkbox-item">
-        <label>
-          <input type="checkbox" id="avalon-cfg-lady" checked>
-          Dama del Lago
-        </label>
-      </div>
     </div>
     <div class="config-item hidden" id="avalon-manual-names-container" style="grid-column: 1 / -1;">
       <label for="avalon-cfg-manual-names">Nombres de los otros jugadores (separados por coma)</label>
@@ -229,20 +205,6 @@
             <strong style="font-size:0.85rem; color:#fbbf24;">🎯 Misión en curso</strong>
             <p style="font-size:0.8rem; color:#94a3b8; margin:0.4rem 0;">El narrador observa la misión.</p>
             <div id="host-avalon-mission-list" role="listbox" aria-label="Jugadores en la misión" style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.4rem;"></div>
-          </div>
-
-          <!-- Fase del Asesino -->
-          <div id="host-avalon-assassin-container" style="display:none; margin-bottom:1rem;">
-            <strong style="font-size:0.85rem; color:#f87171;">🗡️ Fase del Asesino</strong>
-            <p style="font-size:0.8rem; color:#94a3b8; margin:0.4rem 0;">El Bien ha ganado 3 misiones. Elige a quién asesinar.</p>
-            <div id="host-avalon-assassin-list" role="listbox" aria-label="Seleccionar objetivo del asesino" style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.4rem;"></div>
-          </div>
-
-          <!-- Dama del Lago -->
-          <div id="host-avalon-lady-container" style="display:none; margin-bottom:1rem;">
-            <strong style="font-size:0.85rem; color:#38bdf8;">🔮 Dama del Lago</strong>
-            <p style="font-size:0.8rem; color:#94a3b8; margin:0.4rem 0;">El portador elige a quién revelar.</p>
-            <div id="host-avalon-lady-list" role="listbox" aria-label="Seleccionar objetivo de la Dama del Lago" style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.4rem;"></div>
           </div>
         </div>
 

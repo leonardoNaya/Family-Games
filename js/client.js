@@ -376,18 +376,6 @@ socket.on('roomState', (state) => {
         `<button class="night-btn manual-action-btn" data-action="mission" data-id="${id}">${state.players[id]?.name}</button>`
       ).join('');
 
-    } else if (state.phase === 'assassin') {
-      document.getElementById('host-manual-section').style.display = 'none';
-      document.getElementById('host-avalon-section').style.display = 'block';
-      document.getElementById('host-day-section').style.display = 'none';
-      document.getElementById('host-avalon-team-container').style.display = 'none';
-      document.getElementById('host-avalon-mission-container').style.display = 'none';
-      document.getElementById('host-avalon-assassin-container').style.display = 'block';
-      const alivePlayers = state.players.filter(p => p.alive);
-      document.getElementById('host-avalon-assassin-list').innerHTML = alivePlayers.map(p =>
-        `<button class="night-btn manual-action-btn" data-action="assassin" data-id="${p.id}">${p.name}</button>`
-      ).join('');
-
     } else {
       document.getElementById('host-manual-section').style.display = 'none';
       document.getElementById('host-day-section').style.display = 'none';
@@ -400,7 +388,7 @@ socket.on('roomState', (state) => {
   }
 
   $('start-game-btn').disabled = state.phase !== 'lobby';
-  $('next-phase-btn').disabled = !(state.phase === 'debate' || state.phase === 'vote' || state.phase === 'night' || state.phase === 'night-manual' || state.phase === 'team-proposal' || state.phase === 'team-vote' || state.phase === 'mission' || state.phase === 'assassin');
+  $('next-phase-btn').disabled = !(state.phase === 'debate' || state.phase === 'vote' || state.phase === 'night' || state.phase === 'night-manual' || state.phase === 'team-proposal' || state.phase === 'team-vote' || state.phase === 'mission');
 
   // Mostrar botón de reiniciar solo al host en la pantalla final
   if (isHost && state.phase === 'final') {
@@ -545,26 +533,6 @@ socket.on('roomState', (state) => {
     }
   }
 
-  // --- AVALON: FASE DEL ASESINO ---
-  if (state.gameType === 'avalon' && state.phase === 'assassin' && iAmAlive && !isManual) {
-    const p = me;
-    if (p.role === 'assassin') {
-      nightSection.style.display = 'block';
-      whisperSection.style.display = 'none';
-      voteSection.style.display = 'none';
-      jurySection.style.display = 'none';
-
-      $('night-title').textContent = '🗡️ Fase del Asesino';
-      $('night-desc').textContent = 'El Bien ha ganado 3 misiones. Elige a quién asesinar. Si es Merlín, el Mal gana.';
-      villagerMath.style.display = 'none';
-      nightList.style.display = 'flex';
-      nightList.innerHTML = state.players.filter(p => p.alive && p.id !== playerId)
-        .map(p => `<button class="night-btn" data-id="${p.id}" data-action="assassin">${p.name}</button>`).join('');
-    } else {
-      nightSection.style.display = 'none';
-    }
-  }
-
   // --- VOTACIÓN MAFIA/ISLAND ---
   if ((state.gameType === 'mafia' || state.gameType === 'island') && state.phase === 'vote' && iAmAlive) {
     voteSection.style.display = 'block';
@@ -622,13 +590,6 @@ socket.on('systemMessage', (text) => {
     if (text.includes('MAFIA')) myRole = 'mafia';
     else if (text.includes('DOCTOR')) myRole = 'doctor';
     else if (text.includes('DETECTIVE')) myRole = 'detective';
-    else if (text.includes('MERLÍN') || text.includes('Merlín')) myRole = 'merlin';
-    else if (text.includes('PERCIVAL')) myRole = 'percival';
-    else if (text.includes('LEAL')) myRole = 'loyal';
-    else if (text.includes('ASESINO')) myRole = 'assassin';
-    else if (text.includes('MORGANA')) myRole = 'morgana';
-    else if (text.includes('MORDRED')) myRole = 'mordred';
-    else if (text.includes('ESBIRRO')) myRole = 'minion';
     else myRole = 'villager';
 
     // Extract team
@@ -753,14 +714,6 @@ nightList.addEventListener('click', (e) => {
     return;
   }
 
-  // Avalon assassin
-  if (btn.dataset.action === 'assassin') {
-    socket.emit('avalonAssassinKill', btn.dataset.id);
-    document.querySelectorAll('.night-btn').forEach(b => b.disabled = true);
-    $('night-desc').textContent = 'Esperando...';
-    return;
-  }
-
   // Mafia/Doctor/Detective
   document.querySelectorAll('.night-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
@@ -815,17 +768,6 @@ document.getElementById('host-avalon-section').addEventListener('click', (e) => 
       confirmBtn.textContent = `Confirmar Equipo (${window.avalonManualTeam.length}/${requiredSize})`;
       confirmBtn.disabled = window.avalonManualTeam.length !== requiredSize;
     }
-    return;
-  }
-
-  if (action === 'assassin') {
-    socket.emit('avalonAssassinKill', targetId);
-    return;
-  }
-
-  if (action === 'mission') {
-    // In manual mode, narrator resolves mission
-    socket.emit('avalonMissionVote', { targetId, vote: 'success' }); // Will need manual resolution
     return;
   }
 

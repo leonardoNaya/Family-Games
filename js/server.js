@@ -79,33 +79,19 @@ io.on('connection', (socket) => {
       io.to(roomId).emit('systemMessage', `🔄 ${playerName} se reconectó.`);
       if ((room.gameType === 'mafia' || room.gameType === 'avalon') && room.phase !== 'lobby' && room.players[playerId].role) {
         const p = room.players[playerId];
-        let displayRole, msg;
+        let msg;
         if (room.gameType === 'mafia') {
-          displayRole = p.role === 'villager' ? 'VILLERO' : p.role.toUpperCase();
+          const displayRole = p.role === 'villager' ? 'VILLERO' : p.role.toUpperCase();
           msg = `Tu rol es: ${displayRole}`;
           if (p.role === 'mafia') {
             const allies = Object.entries(room.players).filter(([id, other]) => other.role === 'mafia' && id !== playerId).map(([, other]) => other.name);
             if(allies.length > 0) msg += `. Tus compañeros mafiosos son: ${allies.join(', ')}`;
           }
         } else if (room.gameType === 'avalon') {
-          const roleInfo = avalonLogic.AVALON_ROLES[p.role];
-          displayRole = roleInfo.name;
-          msg = `Tu rol es: ${displayRole} (${p.team === 'good' ? 'Bien 🛡️' : 'Mal ⚔️'})\n${roleInfo.description}`;
-          if (p.role === 'merlin') {
-            const evilPlayers = Object.entries(room.players).filter(([id, other]) => {
-              const otherRoleInfo = avalonLogic.AVALON_ROLES[other.role];
-              return otherRoleInfo && otherRoleInfo.team === 'evil' && other.role !== 'mordred';
-            }).map(([, other]) => other.name);
-            if (evilPlayers.length > 0) msg += `\nLos malvados son: ${evilPlayers.join(', ')}`;
-          }
-          if (p.role === 'percival') {
-            const merlinMorgana = Object.entries(room.players).filter(([id, other]) => other.role === 'merlin' || other.role === 'morgana')
-              .map(([, other]) => `${other.name} (¿Merlín o Morgana?)`);
-            if (merlinMorgana.length > 0) msg += `\nMerlín/Morgana: ${merlinMorgana.join(', ')}`;
-          }
+          msg = `Tu equipo: ${p.team === 'good' ? 'Bien 🛡️' : 'Mal ⚔️'}`;
           if (p.team === 'evil') {
             const allies = Object.entries(room.players).filter(([id, other]) => other.team === 'evil' && id !== playerId)
-              .map(([, other]) => `${other.name} (${avalonLogic.AVALON_ROLES[other.role].name})`);
+              .map(([, other]) => other.name);
             if (allies.length > 0) msg += `\nTus compañeros: ${allies.join(', ')}`;
           }
         }
@@ -177,16 +163,6 @@ io.on('connection', (socket) => {
   // --- Avalon: Votación de misión ---
   socket.on('avalonMissionVote', (vote) => {
     avalonLogic.handleAvalonMissionVote(socket.roomId, socket, vote, io);
-  });
-
-  // --- Avalon: Asesino mata a Merlín ---
-  socket.on('avalonAssassinKill', (targetId) => {
-    avalonLogic.handleAvalonAssassinKill(socket.roomId, socket, targetId, io);
-  });
-
-  // --- Avalon: Dama del Lago ---
-  socket.on('avalonLadyOfTheLake', (targetId) => {
-    avalonLogic.handleAvalonLadyOfTheLake(socket.roomId, socket, targetId, io);
   });
 
   // --- Chat ---

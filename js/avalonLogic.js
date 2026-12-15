@@ -1,17 +1,5 @@
 const { getAlivePlayers, addLog, broadcastRoomState } = require('./roomManager');
 
-const AVALON_ROLES = {
-  // Good roles
-  merlin: { team: 'good', name: 'Merlín', description: 'Ve a todos los malos (excepto Mordred)' },
-  percival: { team: 'good', name: 'Percival', description: 'Ve a Merlín y Morgana (no sabe quién es quién)' },
-  loyal: { team: 'good', name: 'Leal', description: 'Sirviente leal de Arturo' },
-  // Evil roles
-  assassin: { team: 'evil', name: 'Asesino', description: 'Si el bien gana, puede matar a Merlín para ganar' },
-  morgana: { team: 'evil', name: 'Morgana', description: 'Aparece como Merlín para Percival' },
-  mordred: { team: 'evil', name: 'Mordred', description: 'Oculto para Merlín' },
-  minion: { team: 'evil', name: 'Esbirro', description: 'Malvado genérico' },
-};
-
 const MISSION_SIZES = {
   5: [2, 3, 2, 3, 3],
   6: [2, 3, 4, 3, 4],
@@ -34,31 +22,14 @@ function buildRoleDeck(config) {
   const deck = [];
   const total = parseInt(config.players);
 
-  // Always include Merlin and Assassin for 5+ players
-  if (total >= 5) {
-    deck.push('merlin');
-    deck.push('assassin');
-  }
-
-  // Add optional roles based on config
-  if (config.percival) deck.push('percival');
-  if (config.morgana) deck.push('morgana');
-  if (config.mordred) deck.push('mordred');
-
-  // Fill remaining with generic roles
-  const evilCount = deck.filter(r => AVALON_ROLES[r].team === 'evil').length;
-  const goodCount = deck.filter(r => AVALON_ROLES[r].team === 'good').length;
-  const remaining = total - deck.length;
-
-  // Balance: evil should be roughly 1/3
+  // Simple: ~1/3 evil, rest good
   const targetEvil = Math.floor(total / 3);
-  const needEvil = targetEvil - evilCount;
 
-  for (let i = 0; i < remaining; i++) {
-    if (i < needEvil) {
-      deck.push('minion');
+  for (let i = 0; i < total; i++) {
+    if (i < targetEvil) {
+      deck.push('evil');
     } else {
-      deck.push('loyal');
+      deck.push('good');
     }
   }
 
@@ -88,8 +59,8 @@ function startAvalonGame(roomId, io) {
   const deck = buildRoleDeck(cfg);
 
   currentPlayers.forEach((id, index) => {
-    room.players[id].role = deck[index] || 'loyal';
-    room.players[id].team = AVALON_ROLES[deck[index]].team;
+    room.players[id].role = deck[index] || 'good';
+    room.players[id].team = deck[index] || 'good';
   });
 
   // Initialize game state
@@ -101,7 +72,6 @@ function startAvalonGame(roomId, io) {
   room.missionVotes = {};
   room.leaderIndex = 0;
   room.rejectedProposals = 0;
-  room.ladyOfTheLake = { used: false, target: null, holder: null };
 
   // Determine first leader (host or random)
   room.currentLeader = currentPlayers[0];
@@ -109,9 +79,8 @@ function startAvalonGame(roomId, io) {
   if (cfg.mode === 'manual') {
     let msg = "⚔️ REPARTO DE ROLES (Narrador):\n";
     currentPlayers.forEach(id => {
-      const role = room.players[id].role;
-      const roleInfo = AVALON_ROLES[role];
-      msg += `- ${room.players[id].name}: ${roleInfo.name} (${roleInfo.team === 'good' ? 'Bien' : 'Mal'})\n`;
+      const team = room.players[id].team;
+      msg += `- ${room.players[id].name}: ${team === 'good' ? 'Bien 🛡️' : 'Mal ⚔️'}\n`;
     });
     const hostSocket = Array.from(io.sockets.sockets.values()).find(s => s.playerId === room.hostId && s.roomId === roomId);
     if (hostSocket) io.to(hostSocket.id).emit('systemMessage', msg);
@@ -123,38 +92,13 @@ function startAvalonGame(roomId, io) {
   // Send role info to each player
   currentPlayers.forEach((id) => {
     const p = room.players[id];
-    const roleInfo = AVALON_ROLES[p.role];
-    let msg = `Tu rol es: ${roleInfo.name} (${p.team === 'good' ? 'Bien 🛡️' : 'Mal ⚔️'})\n${roleInfo.description}`;
-
-    // Special info for Merlin
-    if (p.role === 'merlin') {
-      const evilPlayers = currentPlayers.filter(otherId => {
-        const otherRole = room.players[otherId].role;
-        return AVALON_ROLES[otherRole].team === 'evil' && otherRole !== 'mordred';
-      }).map(otherId => room.players[otherId].name);
-      if (evilPlayers.length > 0) {
-        msg += `\nLos malvados son: ${evilPlayers.join(', ')}`;
-      } else {
-        msg += '\nNo hay malvados visibles (Mordred oculto).';
-      }
-    }
-
-    // Special info for Percival
-    if (p.role === 'percival') {
-      const merlinMorgana = currentPlayers.filter(otherId => {
-        const otherRole = room.players[otherId].role;
-        return otherRole === 'merlin' || otherRole === 'morgana';
-      }).map(otherId => `${room.players[otherId].name} (¿Merlín o Morgana?)`);
-      if (merlinMorgana.length > 0) {
-        msg += `\nMerlín/Morgana: ${merlinMorgana.join(', ')}`;
-      }
-    }
+    let msg = `Tu equipo: ${p.team === 'good' ? 'Bien 🛡️' : 'Mal ⚔️'}`;
 
     // Evil players see each other
     if (p.team === 'evil') {
       const allies = currentPlayers.filter(otherId => {
         return room.players[otherId].team === 'evil' && otherId !== id;
-      }).map(otherId => `${room.players[otherId].name} (${AVALON_ROLES[room.players[otherId].role].name})`);
+      }).map(otherId => room.players[otherId].name);
       if (allies.length > 0) {
         msg += `\nTus compañeros: ${allies.join(', ')}`;
       }
@@ -175,17 +119,16 @@ function checkAvalonWinCondition(roomId, io) {
   const failCount = room.missionHistory.filter(m => !m.success).length;
 
   if (successCount >= 3) {
-    // Good wins missions, but Assassin can kill Merlin
-    room.phase = 'assassin';
-    room.currentLeader = null;
-    addLog(room, `🛡️ El Bien ha ganado 3 misiones. El Asesino puede intentar matar a Merlín.`);
-    io.to(roomId).emit('systemMessage', '🛡️ ¡El Bien ha completado 3 misiones! El Asesino tiene una oportunidad para matar a Merlín.');
+    room.phase = 'final';
+    room.winner = 'Bien';
+    addLog(room, `🛡️ El Bien ha completado 3 misiones y gana.`);
+    io.to(roomId).emit('gameOver', '🛡️ ¡El Bien ha completado 3 misiones y gana la partida!');
     broadcastRoomState(roomId, io);
     return true;
   } else if (failCount >= 3) {
     room.phase = 'final';
     room.winner = 'Mal';
-    addLog(room, `⚔️ El Mal ha ganado 3 misiones.`);
+    addLog(room, `⚔️ El Mal ha saboteado 3 misiones y gana.`);
     io.to(roomId).emit('gameOver', '⚔️ ¡El Mal ha saboteado 3 misiones y gana la partida!');
     broadcastRoomState(roomId, io);
     return true;
@@ -251,8 +194,6 @@ function resolveMission(roomId, io) {
 
   const failVotes = Object.values(room.missionVotes).filter(v => v === 'fail').length;
   const successVotes = Object.values(room.missionVotes).filter(v => v === 'success').length;
-  const totalVotes = failVotes + successVotes;
-  const expectedVotes = room.teamProposal.length;
 
   const success = failVotes < requiredFails;
 
@@ -344,55 +285,6 @@ function handleAvalonMissionVote(roomId, socket, vote, io) {
   }
 }
 
-function handleAvalonAssassinKill(roomId, socket, targetId, io) {
-  const room = require('./roomManager').getRoom(roomId);
-  if (!room || room.phase !== 'assassin') return;
-  if (socket.playerId !== room.hostId && room.config.mode === 'manual') return;
-
-  // In auto mode, only the Assassin can do this
-  if (room.config.mode !== 'manual') {
-    const assassin = Object.entries(room.players).find(([id, p]) => p.role === 'assassin' && p.alive);
-    if (!assassin || assassin[0] !== socket.playerId) return;
-  }
-
-  const target = room.players[targetId];
-  if (!target || target.role !== 'merlin') {
-    // Assassin failed
-    room.phase = 'final';
-    room.winner = 'Bien';
-    addLog(room, `🛡️ El Asesino falló. Merlín vive. El Bien gana.`);
-    io.to(roomId).emit('gameOver', '🛡️ ¡El Asesino no mató a Merlín! ¡El Bien gana!');
-    broadcastRoomState(roomId, io);
-    return;
-  }
-
-  // Assassin killed Merlin
-  room.phase = 'final';
-  room.winner = 'Mal';
-  addLog(room, `⚔️ El Asesino mató a Merlín. El Mal gana.`);
-  io.to(roomId).emit('gameOver', '⚔️ ¡El Asesino asesinó a Merlín! ¡El Mal gana!');
-  broadcastRoomState(roomId, io);
-}
-
-function handleAvalonLadyOfTheLake(roomId, socket, targetId, io) {
-  const room = require('./roomManager').getRoom(roomId);
-  if (!room || room.ladyOfTheLake.used) return;
-  if (socket.playerId !== room.ladyOfTheLake.holder) return;
-
-  const target = room.players[targetId];
-  if (!target || !target.alive || targetId === socket.playerId) return;
-
-  room.ladyOfTheLake.used = true;
-  room.ladyOfTheLake.target = targetId;
-
-  const alignment = target.team === 'good' ? 'Bien 🛡️' : 'Mal ⚔️';
-  socket.emit('systemMessage', `🔮 Dama del Lago: ${target.name} es del ${alignment}.`);
-  addLog(room, `🔮 Dama del Lago usada por ${room.players[socket.playerId].name} sobre ${target.name}: ${alignment}`);
-
-  // Pass Lady to target for next mission (optional rule)
-  broadcastRoomState(roomId, io);
-}
-
 function handleNextPhaseAvalon(roomId, socket, io) {
   const room = require('./roomManager').getRoom(roomId);
   if (!room || room.hostId !== socket.playerId) return;
@@ -407,8 +299,6 @@ function handleNextPhaseAvalon(roomId, socket, io) {
       resolveTeamVote(roomId, io);
     } else if (room.phase === 'mission') {
       resolveMission(roomId, io);
-    } else if (room.phase === 'assassin') {
-      io.to(socket.roomId).emit('systemMessage', 'El Narrador debe usar assassinKill con targetId.');
     }
     broadcastRoomState(roomId, io);
   }
@@ -428,7 +318,6 @@ function handleRestartAvalon(roomId, socket, io) {
   room.leaderIndex = 0;
   room.rejectedProposals = 0;
   room.currentLeader = null;
-  room.ladyOfTheLake = { used: false, target: null, holder: null };
 
   Object.keys(room.players).forEach(id => {
     const p = room.players[id];
@@ -455,11 +344,8 @@ module.exports = {
   handleAvalonTeamProposal,
   handleAvalonTeamVote,
   handleAvalonMissionVote,
-  handleAvalonAssassinKill,
-  handleAvalonLadyOfTheLake,
   handleNextPhaseAvalon,
   handleRestartAvalon,
-  AVALON_ROLES,
   MISSION_SIZES,
   FAILS_REQUIRED
 };

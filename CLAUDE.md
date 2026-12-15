@@ -26,20 +26,19 @@ Plataforma web para jugar juegos de mesa/roles en familia desde el celular o la 
 
 ### 3. Avalon / The Resistance (Funcionando ✅)
 **Dos modos configurables (igual que Mafia):**
-- **Modo Automático:** Jugadores usan celular, reciben rol en secreto, servidor maneja fases (propuesta→voto→misión→asesino) + chat secreto para el Mal
-- **Modo Manual (Narrador):** Host ingresa nombres, gestiona selección de equipo, votación, resolución de misión y fase del Asesino via paneles en sidebar
+- **Modo Automático:** Jugadores usan celular, reciben equipo (Bien/Mal) en secreto, servidor maneja fases (propuesta→voto→misión) + chat secreto para el Mal
+- **Modo Manual (Narrador):** Host ingresa nombres, gestiona selección de equipo, votación y resolución de misión via paneles en sidebar
 
-**Roles:**
-- **Bien:** Merlín (ve mal menos Mordred), Percival (ve Merlín/Morgana), Leal (genérico)
-- **Mal:** Asesino (mata a Merlín al final para ganar), Morgana (aparece como Merlín para Percival), Mordred (oculto para Merlín), Esbirro (mal genérico)
-- **Opcional:** Dama del Lago (revela alineación de un jugador, una vez por partida)
+**Equipos:**
+- **Bien 🛡️:** Sirvientes leales de Arturo
+- **Mal ⚔️:** Espías infiltrados (se conocen entre sí)
 
 **Mecánicas:**
 - 5 misiones con tamaños y fallos requeridos según jugadores (5-10)
 - Líder rota cada misión; propone equipo → votación (todos aprueban/rechazan)
 - Si 5 rechazos seguidos → Mal gana
 - En misión: Bien solo "Éxito", Mal puede "Fallo" (sabotear)
-- 3 éxitos → Bien gana (pero Asesino puede matar Merlín)
+- 3 éxitos → Bien gana
 - 3 fallos → Mal gana
 - Chat secreto: jugadores del Mal se comunican siempre (no solo noche)
 
