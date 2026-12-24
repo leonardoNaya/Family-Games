@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Family Games</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <header class="topbar">
+    <button id="btn-home" class="brand-btn" title="Volver al inicio">
+      <span class="brand-icon">🎲</span>
+      <span class="brand-text">FAMILY GAMES</span>
+    </button>
+    <div class="topbar-actions">
+      <span id="connection-badge" class="badge hidden"></span>
+      <button id="btn-sound" class="icon-btn" title="Activar/Desactivar sonido" aria-label="Sonido">🔊</button>
+    </div>
+  </header>
+
+  <main id="app" class="container">
+    <!-- Rendered dynamically by app.js, gm.js, and mp.js -->
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="audio.js"></script>
+  <script src="gm.js"></script>
+  <script src="mp.js"></script>
+  <script src="island_gm.js"></script>
+  <script src="island_mp.js"></script>
+  <script src="avalon_gm.js"></script>
+  <script src="avalon_mp.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
