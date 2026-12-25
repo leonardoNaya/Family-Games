@@ -15,4 +15,7 @@ yarn-error.log*
 Thumbs.db
 
 # Cloudflared / túneles
-*.json
+cloudflared.yml
+
+# Graphify outputs (generados, no se commitean)
+graphify-out/
