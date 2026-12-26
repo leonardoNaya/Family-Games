@@ -1,4 +1,14 @@
 (function () {
+  function randomId() {
+    const buf = new Uint8Array(6);
+    crypto.getRandomValues(buf);
+    return Array.from(buf, b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function randomInt(max) {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return buf[0] % max;
+  }
   const ROLE_META = {
     mafia:       { label: 'Mafia',       emoji: '🔪', cls: 'mafia' },
     detective:   { label: 'Detective',   emoji: '🕵️', cls: 'detective' },
@@ -199,7 +209,7 @@
 
     const shuffled = shuffle(pool);
     state.players = state.names.map((name, i) => ({
-      id: `p_${i}_${Math.random().toString(36).slice(2, 6)}`,
+      id: `p_${i}_${randomId()}`,
       name,
       role: shuffled[i],
       alive: true,

@@ -177,7 +177,40 @@ function attachWebSocket(server, onConnection) {
   server.on('upgrade', (req, socket, head) => {
     const key = req.headers['sec-websocket-key'];
     const upgrade = (req.headers['upgrade'] || '').toLowerCase();
+    const urlPath = (req.url || '/').split('?')[0];
+
+    // Solo permitir upgrade WebSocket en /ws
+    if (urlPath !== '/ws') {
+      try { socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); } catch (_) {}
+      socket.destroy();
+      return;
+    }
+
     if (!key || upgrade !== 'websocket') {
+      socket.destroy();
+      return;
+    }
+
+    // Validar Origen: rechazar orígenes que no estén en la lista blanca
+    const origin = req.headers.origin;
+    if (origin && origin !== 'null') {
+      let allowed = ALLOWED_ORIGINS.size > 0 && ALLOWED_ORIGINS.has(origin);
+      // Si no hay lista blanca configurada, aceptar el origen del propio Host
+      if (!allowed && ALLOWED_ORIGINS.size === 0) {
+        const host = req.headers.host || '';
+        allowed = origin === `http://${host}` || origin === `https://${host}`;
+      }
+      if (!allowed) {
+        try { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); } catch (_) {}
+        socket.destroy();
+        return;
+      }
+    }
+
+    // Rate limiting de conexiones WS por IP
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim() || 'unknown';
+    if (!rateLimitCheck(ip, 'ws')) {
+      try { socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n'); } catch (_) {}
       socket.destroy();
       return;
     }
@@ -313,6 +346,31 @@ function attachWebSocket(server, onConnection) {
 
 const rooms = new Map();
 const clientsById = new Map();
+const sessionTokens = new Map(); // playerId -> session token (verificación de propiedad en reconnect/join_room)
+const rateLimit = new Map();     // ip -> { wsConnections, messages, roomCreates, windowStart }
+const ALLOWED_ORIGINS = new Set(); // orígenes permitidos para WS (vacío = solo origen nulo/localhost)
+
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const MAX_WS_CONNECTIONS_PER_IP = 10;
+const MAX_MESSAGES_PER_WINDOW = 200;
+const MAX_ROOM_CREATES_PER_WINDOW = 20;
+
+function rateLimitCheck(ip, kind) {
+  const now = Date.now();
+  let entry = rateLimit.get(ip);
+  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
+    entry = { wsConnections: 0, messages: 0, roomCreates: 0, windowStart: now };
+    rateLimit.set(ip, entry);
+  }
+  if (kind === 'ws') { entry.wsConnections++; return entry.wsConnections <= MAX_WS_CONNECTIONS_PER_IP; }
+  if (kind === 'msg') { entry.messages++; return entry.messages <= MAX_MESSAGES_PER_WINDOW; }
+  if (kind === 'room') { entry.roomCreates++; return entry.roomCreates <= MAX_ROOM_CREATES_PER_WINDOW; }
+  return true;
+}
+
+function generateSessionToken() {
+  return crypto.randomBytes(32).toString('hex');
+}
 
 function sanitizeIslandSettings(raw) {
   let nightSeconds = raw && raw.nightSeconds !== undefined ? Number(raw.nightSeconds) : 60;
@@ -1529,10 +1587,13 @@ function dispatchMessage(client, rawText) {
   switch (msg.type) {
     case 'create_room': {
       const { room, player } = createRoom(msg.name, client, msg.game || 'mafia');
+      const token = generateSessionToken();
+      sessionTokens.set(player.id, token);
       client.send({
         type: 'joined',
         roomCode: room.code,
         playerId: player.id,
+        sessionToken: token,
         state: serializeRoomForPlayer(room, player.id)
       });
       break;
@@ -1551,10 +1612,10 @@ function dispatchMessage(client, rawText) {
         return;
       }
 
-      // Reconnect check
-      if (msg.playerId) {
+      // Reconnect check (solo si se presenta sessionToken válido)
+      if (msg.playerId && msg.sessionToken) {
         const existing = getPlayer(room, msg.playerId);
-        if (existing) {
+        if (existing && sessionTokens.get(existing.id) === msg.sessionToken) {
           existing.clientId = client.id;
           existing.connected = true;
           client.roomCode = room.code;
@@ -1563,11 +1624,14 @@ function dispatchMessage(client, rawText) {
             type: 'joined',
             roomCode: room.code,
             playerId: existing.id,
+            sessionToken: msg.sessionToken,
             state: serializeRoomForPlayer(room, existing.id)
           });
           broadcastRoom(room);
           return;
         }
+        client.send({ type: 'error', message: 'Sesión inválida o expirada.' });
+        return;
       }
 
       if (room.phase !== 'lobby') {
@@ -1597,6 +1661,8 @@ function dispatchMessage(client, rawText) {
         selfSavesUsed: 0,
         clientId: client.id
       };
+      const token = generateSessionToken();
+      sessionTokens.set(player.id, token);
       room.players.push(player);
       client.roomCode = room.code;
       client.playerId = player.id;
@@ -1605,6 +1671,7 @@ function dispatchMessage(client, rawText) {
         type: 'joined',
         roomCode: room.code,
         playerId: player.id,
+        sessionToken: token,
         state: serializeRoomForPlayer(room, player.id)
       });
       broadcastRoom(room);
@@ -1619,7 +1686,7 @@ function dispatchMessage(client, rawText) {
         return;
       }
       const existing = getPlayer(room, msg.playerId);
-      if (!existing) {
+      if (!existing || !msg.sessionToken || sessionTokens.get(existing.id) !== msg.sessionToken) {
         client.send({ type: 'reconnect_failed' });
         return;
       }
@@ -1631,6 +1698,7 @@ function dispatchMessage(client, rawText) {
         type: 'joined',
         roomCode: room.code,
         playerId: existing.id,
+        sessionToken: msg.sessionToken,
         state: serializeRoomForPlayer(room, existing.id)
       });
       broadcastRoom(room);
@@ -2170,15 +2238,25 @@ function handleDisconnect(client) {
 // HTTP Static Server
 // ---------------------------------------------------------------------------
 
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none';",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer'
+};
+
+function sendWithSecurity(res, status, headers, body) {
+  const h = { ...SECURITY_HEADERS, ...headers };
+  res.writeHead(status, h);
+  res.end(body);
+}
+
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
 
   if (urlPath === '/api/info') {
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({
-      port: PORT,
-      lanUrls: getLanAddresses().map(ip => `http://${ip}:${PORT}`)
-    }));
+    // Endpoint desactivado: ya no expone direcciones IP internas de la red
+    sendWithSecurity(res, 410, { 'Content-Type': 'application/json; charset=utf-8' }, JSON.stringify({ error: 'Endpoint desactivado' }));
     return;
   }
 
@@ -2186,34 +2264,27 @@ const server = http.createServer((req, res) => {
   filePath = path.normalize(filePath);
 
   if (!filePath.startsWith(PUBLIC_DIR)) {
-    res.writeHead(403);
-    res.end('Forbidden');
+    sendWithSecurity(res, 403, { 'Content-Type': 'text/plain; charset=utf-8' }, 'Forbidden');
     return;
   }
 
   fs.readFile(filePath, (err, content) => {
     if (err) {
       if (err.code === 'ENOENT') {
-        res.writeHead(404);
-        res.end('Not found');
+        sendWithSecurity(res, 404, { 'Content-Type': 'text/plain; charset=utf-8' }, 'Not found');
       } else {
-        res.writeHead(500);
-        res.end('Server error');
+        sendWithSecurity(res, 500, { 'Content-Type': 'text/plain; charset=utf-8' }, 'Server error');
       }
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-    res.end(content);
+    sendWithSecurity(res, 200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' }, content);
   });
 });
 
 attachWebSocket(server, (client) => {
   clientsById.set(client.id, client);
-  client.send({
-    type: 'welcome',
-    lanUrls: getLanAddresses().map(ip => `http://${ip}:${PORT}`)
-  });
+  client.send({ type: 'welcome' });
 });
 
 // Keep-alive ping every 25s
@@ -2227,7 +2298,7 @@ setInterval(() => {
   }
 }, 25000);
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log('\n========================================');
   console.log('   MAFIA - Servidor Multijugador activo');
   console.log('========================================');

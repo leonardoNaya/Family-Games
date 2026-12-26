@@ -1,4 +1,14 @@
 (function () {
+  function randomId() {
+    const buf = new Uint8Array(6);
+    crypto.getRandomValues(buf);
+    return Array.from(buf, b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function randomInt(max) {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return buf[0] % max;
+  }
   function esc(str) {
     return String(str)
       .replace(/&/g, '&amp;')
@@ -116,7 +126,7 @@
     const shuffled = shuffle(pool);
 
     state.players = state.names.map((name, idx) => ({
-      id: `a_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      id: `a_${idx}_${randomId()}`,
       name,
       role: shuffled[idx]
     }));

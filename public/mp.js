@@ -77,7 +77,7 @@
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
     if (location.protocol === 'file:') { setConnBadge('Sin servidor', 'badge-mafia'); render(); return; }
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    ws = new WebSocket(`${proto}//${location.host}`);
+    ws = new WebSocket(`${proto}//${location.host}/ws`);
     setConnBadge('Conectando...', 'badge-warn');
 
     ws.onopen = () => {

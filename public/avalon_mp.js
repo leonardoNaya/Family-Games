@@ -54,7 +54,7 @@
     }
 
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    ws = new WebSocket(`${proto}//${location.host}`);
+    ws = new WebSocket(`${proto}//${location.host}/ws`);
     setConnBadge('Conectando...', 'badge-warn');
 
     ws.onopen = () => {

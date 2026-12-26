@@ -1,4 +1,14 @@
 (function () {
+  function randomId() {
+    const buf = new Uint8Array(6);
+    crypto.getRandomValues(buf);
+    return Array.from(buf, b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function randomInt(max) {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return buf[0] % max;
+  }
   function esc(str) {
     return String(str)
       .replace(/&/g, '&amp;')
@@ -68,7 +78,7 @@
     }
     saveNames(state.names);
     state.players = state.names.map((name, idx) => ({
-      id: `i_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      id: `i_${idx}_${randomId()}`,
       name,
       alive: true
     }));
@@ -152,7 +162,7 @@
       winnerObj = f1;
     } else {
       wasTie = true;
-      winnerObj = state.finalists[Math.floor(Math.random() * 2)];
+      winnerObj = state.finalists[randomInt(2)];
     }
 
     state.winner = {
@@ -433,7 +443,7 @@
 
       document.getElementById('igm-rv-elim').addEventListener('click', () => eliminatePlayer(state.revoteSelected, false));
       document.getElementById('igm-rv-random').addEventListener('click', () => {
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        const pick = candidates[randomInt(candidates.length)];
         if (pick) eliminatePlayer(pick.id, true);
       });
       return;
