@@ -209,7 +209,7 @@ function attachWebSocket(server, onConnection) {
 
     // Rate limiting de conexiones WS por IP
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim() || 'unknown';
-    if (!rateLimitCheck(ip, 'ws')) {
+    if (!rateLimitCheck(ip)) {
       try { socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n'); } catch (_) {}
       socket.destroy();
       return;
@@ -352,24 +352,16 @@ const ALLOWED_ORIGINS = new Set(); // orígenes permitidos para WS (vacío = sol
 
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const MAX_WS_CONNECTIONS_PER_IP = 10;
-const MAX_MESSAGES_PER_WINDOW = 200;
-const MAX_ROOM_CREATES_PER_WINDOW = 20;
 
-function rateLimitCheck(ip, kind) {
+function rateLimitCheck(ip) {
   const now = Date.now();
   let entry = rateLimit.get(ip);
   if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
-    entry = { wsConnections: 0, messages: 0, roomCreates: 0, windowStart: now };
+    entry = { wsConnections: 0, windowStart: now };
     rateLimit.set(ip, entry);
   }
-  if (kind === 'ws') { entry.wsConnections++; return entry.wsConnections <= MAX_WS_CONNECTIONS_PER_IP; }
-  if (kind === 'msg') { entry.messages++; return entry.messages <= MAX_MESSAGES_PER_WINDOW; }
-  if (kind === 'room') { entry.roomCreates++; return entry.roomCreates <= MAX_ROOM_CREATES_PER_WINDOW; }
-  return true;
-}
-
-function generateSessionToken() {
-  return crypto.randomBytes(32).toString('hex');
+  entry.wsConnections++;
+  return entry.wsConnections <= MAX_WS_CONNECTIONS_PER_IP;
 }
 
 function sanitizeIslandSettings(raw) {
@@ -1587,7 +1579,7 @@ function dispatchMessage(client, rawText) {
   switch (msg.type) {
     case 'create_room': {
       const { room, player } = createRoom(msg.name, client, msg.game || 'mafia');
-      const token = generateSessionToken();
+      const token = generateId(64);
       sessionTokens.set(player.id, token);
       client.send({
         type: 'joined',
@@ -1661,7 +1653,7 @@ function dispatchMessage(client, rawText) {
         selfSavesUsed: 0,
         clientId: client.id
       };
-      const token = generateSessionToken();
+      const token = generateId(64);
       sessionTokens.set(player.id, token);
       room.players.push(player);
       client.roomCode = room.code;
